@@ -172,14 +172,14 @@
   unit("vol", "msk|tbsp", 0.015, "msk"); unit("vol", "tsk|tsp", 0.005, "tsk"); unit("vol", "krm", 0.001, "krm");
   unit("vol", "floz", 0.0295735295625, "fl oz"); unit("vol", "pint|pints", 0.473176473, "pint"); unit("vol", "m3|m³", 1000, "m³");
   unit("speed", "m/s|mps", 1, "m/s"); unit("speed", "km/h|kmh|kph|km/t", 1 / 3.6, "km/h"); unit("speed", "mph", 0.44704, "mph");
-  unit("speed", "knop|knot|knots|kn", 1852 / 3600, "knop");
+  unit("speed", "knop|knot|knots|kn", 1852 / 3600, "kn");
   unit("data", "b|byte|bytes", 1, "B"); unit("data", "kb", 1e3, "kB"); unit("data", "mb", 1e6, "MB"); unit("data", "gb", 1e9, "GB");
   unit("data", "tb", 1e12, "TB"); unit("data", "kib", 1024, "KiB"); unit("data", "mib", 1048576, "MiB"); unit("data", "gib", 1073741824, "GiB");
   unit("data", "bit|bits", 0.125, "bit");
   unit("time", "s|sek|sec|second|seconds|sekund|sekunder", 1, "s"); unit("time", "ms", 0.001, "ms");
   unit("time", "min|minute|minutes|minut|minuter", 60, "min"); unit("time", "h|hr|hour|hours|timme|timmar|tim", 3600, "h");
-  unit("time", "d|day|days|dag|dagar|dygn", 86400, "dygn"); unit("time", "week|weeks|vecka|veckor", 604800, "veckor");
-  unit("time", "year|years|år", 31557600, "år");
+  unit("time", "d|day|days|dag|dagar|dygn", 86400, "d"); unit("time", "week|weeks|vecka|veckor", 604800, "wk");
+  unit("time", "year|years|år", 31557600, "yr");
   unit("area", "m2|m²|kvm", 1, "m²"); unit("area", "km2|km²", 1e6, "km²"); unit("area", "ha|hektar|hectare|hectares", 1e4, "ha");
   unit("area", "acre|acres", 4046.8564224, "acre"); unit("area", "ft2|ft²", 0.09290304, "ft²"); unit("area", "cm2|cm²", 1e-4, "cm²");
   unit("energy", "j|joule", 1, "J"); unit("energy", "kj", 1000, "kJ"); unit("energy", "kcal", 4184, "kcal"); unit("energy", "wh", 3600, "Wh"); unit("energy", "kwh", 3.6e6, "kWh");
@@ -219,13 +219,13 @@
     wt: ["Wiktionary", (q, l) => `https://${l}.wiktionary.org/w/index.php?search=${q}`],
     npm: ["npm", q => `https://www.npmjs.com/search?q=${q}`]
   };
-  function parseBang(q, lang = "sv") {
+  function parseBang(q, lang = "en") {
     const m = String(q).trim().match(/^!(\w+)\s*(.*)$/) || String(q).trim().match(/^(.*?)\s*!(\w+)$/);
     if (!m) return null;
     const [key, rest] = m[0].trim().startsWith("!") ? [m[1], m[2]] : [m[2], m[1]];
     const b = BANGS[key.toLowerCase()];
     if (!b) return null;
-    return { name: b[0], url: b[1](encodeURIComponent(rest.trim()), lang === "en" ? "en" : "sv"), query: rest.trim() };
+    return { name: b[0], url: b[1](encodeURIComponent(rest.trim()), lang === "sv" ? "sv" : "en"), query: rest.trim() };
   }
 
   /* ---------- query understanding ---------- */

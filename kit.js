@@ -4,9 +4,9 @@
 /* theme: apply before first paint as early as possible */
 (function(){ let th = null; try { th = localStorage.getItem("kit-theme") || localStorage.getItem("hub:theme"); } catch (e) {} if (th === "light") document.documentElement.dataset.theme = "light"; })();
 window.KIT = (function(){
-  let dict = {}, lang = "sv", cbs = [];
-  try { lang = localStorage.getItem("kit-lang") || "sv"; } catch (e) {}
-  const t = (k, vars) => { let s = (dict[lang] && dict[lang][k]) ?? (dict.sv && dict.sv[k]) ?? k; if (vars) s = String(s).replace(/\{(\w+)\}/g, (_, x) => vars[x] ?? ""); return s; };
+  let dict = {}, lang = "en", cbs = [];
+  try { lang = localStorage.getItem("kit-lang") || "en"; } catch (e) {}
+  const t = (k, vars) => { let s = (dict[lang] && dict[lang][k]) ?? (dict.en && dict.en[k]) ?? k; if (vars) s = String(s).replace(/\{(\w+)\}/g, (_, x) => vars[x] ?? ""); return s; };
   function apply(){
     document.documentElement.lang = lang;
     document.querySelectorAll("[data-t]").forEach(e => e.textContent = t(e.dataset.t));
