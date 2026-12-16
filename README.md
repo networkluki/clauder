@@ -20,11 +20,11 @@ Filerna ligger redan i roten av repot `networkluki/clauder`.
 
 1. Gå till **Settings → Pages** i repot.
 2. Under *Build and deployment* väljer du **Deploy from a branch**, branch **main** och mapp **/ (root)**. Klicka på **Save**.
-3. Efter en till två minuter finns sidan på `https://networkluki.github.io/clauder/`.
+3. Efter en till två minuter finns sidan på `https://lukihackwell.com/clauder/`.
 
 ### Lägga till Clauder som sökmotor i webbläsaren (valfritt)
 
-`opensearch.xml` pekar på `https://networkluki.github.io/clauder/`. Om sidan publiceras någon annanstans ändrar du de tre adresserna i filen.
+`opensearch.xml` pekar på `https://lukihackwell.com/clauder/`. Om sidan publiceras någon annanstans ändrar du de tre adresserna i filen.
 
 ## Inställningar: `config.js`
 
@@ -45,7 +45,7 @@ node --test
 
 **English:**
 1. In the repository, go to Settings → Pages and choose Deploy from a branch, `main`, `/ (root)`.
-2. The site appears at `https://networkluki.github.io/clauder/`.
+2. The site appears at `https://lukihackwell.com/clauder/`.
 3. `opensearch.xml` already points there; change its three URLs if you host it elsewhere.
 4. Edit `config.js` to change or turn off the extra page index.
 5. Run the engine tests with `node --test`.
