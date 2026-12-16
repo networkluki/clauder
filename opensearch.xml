@@ -3,7 +3,7 @@
   <ShortName>Clauder</ShortName>
   <Description>Clauder – sök i Wikipedia, öppna källor och nqu97.github.io</Description>
   <InputEncoding>UTF-8</InputEncoding>
-  <Image width="64" height="64" type="image/svg+xml">https://networkluki.github.io/clauder/logo.svg</Image>
-  <Url type="text/html" method="get" template="https://networkluki.github.io/clauder/?q={searchTerms}"/>
-  <moz:SearchForm>https://networkluki.github.io/clauder/</moz:SearchForm>
+  <Image width="64" height="64" type="image/svg+xml">https://lukihackwell.com/clauder/logo.svg</Image>
+  <Url type="text/html" method="get" template="https://lukihackwell.com/clauder/?q={searchTerms}"/>
+  <moz:SearchForm>https://lukihackwell.com/clauder/</moz:SearchForm>
 </OpenSearchDescription>
