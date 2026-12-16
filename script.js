@@ -76,8 +76,14 @@ const D0 = {
   }
 };
 const NAME = (window.CLAUDER_CONFIG && window.CLAUDER_CONFIG.name) || "";
-const D = JSON.parse(JSON.stringify(D0).replace(/Sidorna här/g, "Sidorna på " + (NAME || "egen webbplats")).replace(/The sites here/g, "The pages on " + (NAME || "own site")).replace(/sidorna här/g, NAME || "egna sidor").replace(/the sites here/g, NAME || "own pages")
-  .replace(/Sida på nqu97\.github\.io/g, "Sida på " + (NAME || "egen webbplats")).replace(/Page on nqu97\.github\.io/g, "Page on " + (NAME || "own site")));
+const SITE_WORDS = [
+  [/Sidorna här/g, "Sidorna på " + (NAME || "egen webbplats")], [/The sites here/g, "The pages on " + (NAME || "own site")],
+  [/sidorna här/g, NAME || "egna sidor"], [/the sites here/g, NAME || "own pages"],
+  [/Sida på nqu97\.github\.io/g, "Sida på " + (NAME || "egen webbplats")], [/Page on nqu97\.github\.io/g, "Page on " + (NAME || "own site")]
+];
+const mapStrings = v => typeof v === "string" ? SITE_WORDS.reduce((s, [re, to]) => s.replace(re, () => to), v)
+  : Array.isArray(v) ? v.map(mapStrings) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, mapStrings(x)])) : v;
+const D = mapStrings(D0);
 const WICON = c => c === 0 ? "☀️" : c === 1 ? "🌤️" : c === 2 ? "⛅" : c === 3 ? "☁️" : c <= 48 ? "🌫️" : c <= 57 ? "🌦️" : c <= 67 ? "🌧️" : c <= 77 ? "🌨️" : c <= 82 ? "🌦️" : c <= 86 ? "🌨️" : "⛈️";
 const TABS = ["all", "images", "news", "code", "books", "science"];
 
@@ -93,9 +99,10 @@ const fmtDate = (d, o = { year: "numeric", month: "short", day: "numeric" }) => 
 let clockTimer = null;
 
 /* ---------- helpers ---------- */
-const cache = new Map();
+const cache = new Map(), CACHE_MAX = 200;
 function getJSON(url, ms = 9000) {
   if (cache.has(url)) return cache.get(url);
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value);
   const p = (async () => {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), ms);
     try {
@@ -123,6 +130,7 @@ function safe(u) {
   if (u.startsWith("//")) u = "https:" + u;
   try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:" ? x.href : null; } catch (e) { return null; }
 }
+const safeImg = u => { const x = safe(u); return x && x.startsWith("https:") ? x : null; };
 const tgt = () => set.newTab ? ' target="_blank" rel="noopener noreferrer"' : ' rel="noreferrer"';
 function crumbs(u) {
   try {
@@ -136,7 +144,7 @@ const words = q => CL.tokenize(q);
 
 function card(o) {
   const u = safe(o.url); if (!u) return "";
-  const th = o.thumb && safe(o.thumb);
+  const th = o.thumb && safeImg(o.thumb);
   return `<article class="r">
     ${th ? `<img class="rt" src="${E(th)}" alt="" loading="lazy">` : ""}
     <div class="rs"><span class="fav" style="--c:${E(o.color || "#64748b")}">${E(o.badge || "•")}</span><span class="rsrc"><b>${E(o.src)}</b><cite>${E(crumbs(u))}</cite></span></div>
@@ -183,7 +191,12 @@ async function geocode(place) {
 const placeName = r => [r.name, r.admin1 && r.admin1 !== r.name ? r.admin1 : null, r.country].filter(Boolean).join(", ");
 const ia = (label, body, cls = "") => `<section class="ia ${cls}" aria-label="${E(label)}"><p class="ia-l">${E(label)}</p>${body}</section>`;
 const copyBtn = text => `<button type="button" class="mini" data-copy="${E(text)}">${E(t("copy"))}</button>`;
-function rand(n) { const a = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % n; }
+function rand(n) {
+  if (!Number.isInteger(n) || n < 1 || n > CL.RAND_MAX) throw new RangeError("rand: n out of range");
+  const a = new Uint32Array(1), lim = Math.floor(CL.RAND_MAX / n) * n;
+  do crypto.getRandomValues(a); while (a[0] >= lim);
+  return a[0] % n;
+}
 function password(len = 20) { const cs = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!#$%&*+-=?@_"; let p = ""; for (let i = 0; i < len; i++) p += cs[rand(cs.length)]; return p; }
 
 async function instant(q) {
@@ -225,7 +238,7 @@ async function instant(q) {
         const html = ia(`${L("timeL")} · ${placeName(g)}`, `<p class="ia-v clock" data-tz="${E(tz)}"></p><p class="clockd" data-tz="${E(tz)}"></p><p class="ia-alt">${E(tz)} · ${E(L("utc", { o: off() }))} · ${E(diff)}</p>`, "time");
         setTimeout(tickClock, 0);
         return html;
-      } catch (e) { return e.message === "noplace" ? ia(L("timeL"), `<p class="muted">${E(L("wErr", { p: it.place }))}</p>`) : ""; }
+      } catch (e) { return e.message === "noplace" && !it.loose ? ia(L("timeL"), `<p class="muted">${E(L("wErr", { p: it.place }))}</p>`) : ""; }
     }
     case "define": {
       const tryWord = async w => getJSON(`https://en.wiktionary.org/api/rest_v1/page/definition/${enc(w)}`);
@@ -320,7 +333,7 @@ async function runAll(q, run) {
     try {
       const s = await getJSON(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${enc(p0.key)}`);
       if (run !== st.run || s.type === "disambiguation") return;
-      const img = s.thumbnail && safe(s.thumbnail.source), page = safe(s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page);
+      const img = s.thumbnail && safeImg(s.thumbnail.source), page = safe(s.content_urls && s.content_urls.desktop && s.content_urls.desktop.page);
       const geo = s.coordinates ? `<a href="https://www.openstreetmap.org/?mlat=${+s.coordinates.lat}&mlon=${+s.coordinates.lon}#map=9/${+s.coordinates.lat}/${+s.coordinates.lon}"${tgt()}>🗺️ ${E(t("onMap"))}</a>` : "";
       $("#panel").innerHTML = `<div class="kp">${img ? `<img src="${E(img)}" alt="${E(s.title)}">` : ""}<h2>${E(s.title)}</h2>${s.description ? `<p class="kd">${E(s.description)}</p>` : ""}<p class="kx">${E(shorten(s.extract, 620))}</p><p class="kl">${page ? `<a href="${E(page)}"${tgt()}>${E(t("readMore"))} ↗</a>` : ""}${geo}<button type="button" class="linkish" data-act="tab" data-tab="images">🖼️ ${E(t("imgsOf"))}</button></p></div>`;
     } catch (e) { /* the panel is optional */ }
@@ -338,8 +351,9 @@ function looksLike(q, title) {
 let imgItems = [];
 async function runImages(q, run, page = 1) {
   const t0 = performance.now();
-  let items = [], src = "Openverse";
+  let items = [], src = page > 1 && st.more.imgSrc ? st.more.imgSrc : "Openverse";
   try {
+    if (src !== "Openverse") throw new Error("commons");
     const d = await getJSON(`https://api.openverse.org/v1/images/?q=${enc(q)}&page_size=30&page=${page}&mature=false`);
     items = (d.results || []).map(r => ({ thumb: r.thumbnail || r.url, full: r.url, title: r.title || "", by: r.creator || "", lic: `${(r.license || "").toUpperCase()} ${r.license_version || ""}`.trim(), page: r.foreign_landing_url, prov: r.source || r.provider || "" }));
   } catch (e) {
@@ -348,13 +362,18 @@ async function runImages(q, run, page = 1) {
       const d = await getJSON(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${enc("filetype:bitmap " + q)}&gsrnamespace=6&gsrlimit=30&gsroffset=${(page - 1) * 30}&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=420&iiextmetadatafilter=Artist|LicenseShortName&format=json&origin=*`);
       const pages = Object.values((d.query && d.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
       items = pages.filter(p => p.imageinfo).map(p => { const ii = p.imageinfo[0], m = ii.extmetadata || {}; return { thumb: ii.thumburl || ii.url, full: ii.url, title: p.title.replace(/^File:|^Fil:/, "").replace(/\.\w+$/, ""), by: strip(m.Artist && m.Artist.value), lic: strip(m.LicenseShortName && m.LicenseShortName.value), page: ii.descriptionurl, prov: "Wikimedia Commons" }; });
-    } catch (e2) { if (run === st.run) { $("#results").innerHTML = errBox("Openverse / Wikimedia Commons", "images"); setMeta(0, t0, ["Openverse"]); } return; }
+    } catch (e2) {
+      // a failed "more images" page keeps what is already shown; only a failed first page shows the error box
+      if (run === st.run && page === 1) { $("#results").innerHTML = errBox("Openverse / Wikimedia Commons", "images"); setMeta(0, t0, ["Openverse"]); }
+      return;
+    }
   }
   if (run !== st.run) return;
-  items = items.filter(i => safe(i.thumb) && safe(i.page || i.full));
+  items = items.filter(i => safeImg(i.thumb) && safe(i.page || i.full));
+  if (page === 1) st.more.imgSrc = src;
   const start = page === 1 ? 0 : imgItems.length;
   imgItems = page === 1 ? items : imgItems.concat(items);
-  const fig = (it, i) => `<figure class="im"><button type="button" data-img="${i}" aria-label="${E(it.title)}"><img src="${E(safe(it.thumb))}" alt="${E(it.title)}" loading="lazy"></button><figcaption>${E(shorten(it.title, 60))}${it.by ? ` <small>${E(t("by", { a: shorten(it.by, 30) }))}</small>` : ""}</figcaption></figure>`;
+  const fig = (it, i) => `<figure class="im"><button type="button" data-img="${i}" aria-label="${E(it.title)}"><img src="${E(safeImg(it.thumb))}" alt="${E(it.title)}" loading="lazy"></button><figcaption>${E(shorten(it.title, 60))}${it.by ? ` <small>${E(t("by", { a: shorten(it.by, 30) }))}</small>` : ""}</figcaption></figure>`;
   if (page === 1) {
     $("#results").innerHTML = items.length
       ? `<p class="note">${E(t("imgVia", { src }))}</p><div class="grid" id="grid">${items.map(fig).join("")}</div>${items.length >= 30 ? `<div class="morewrap"><button type="button" class="more" data-act="moreImg">${E(t("moreImg"))}</button></div>` : ""}`
@@ -368,7 +387,7 @@ async function runImages(q, run, page = 1) {
 }
 function openImg(i) {
   const it = imgItems[i]; if (!it) return;
-  const full = safe(it.full) || safe(it.thumb), page = safe(it.page);
+  const full = safeImg(it.full) || safeImg(it.thumb), page = safe(it.page);
   $("#lbBody").innerHTML = `<img src="${E(full)}" alt="${E(it.title)}"><div class="lbm"><h2>${E(it.title)}</h2><p>${it.by ? E(t("by", { a: it.by })) + " · " : ""}${it.lic ? `${E(t("license"))}: ${E(it.lic)} · ` : ""}${E(it.prov)}</p>${page ? `<a href="${E(page)}"${tgt()}>${E(t("openSrc"))} ↗</a>` : ""}</div>`;
   $("#lb").showModal();
 }
@@ -468,7 +487,7 @@ async function runScience(q, run) {
     const who = au.slice(0, 3).join(", ") + (au.length > 3 ? " " + t("etal") : "");
     const y = x.issued && x.issued["date-parts"] && x.issued["date-parts"][0] && x.issued["date-parts"][0][0];
     const j = x["container-title"] && x["container-title"][0];
-    return card({ url: `https://doi.org/${x.DOI}`, title: strip(x.title[0]), src: "Crossref", badge: "R", color: "#34d399", terms,
+    return card({ url: `https://doi.org/${String(x.DOI).split("/").map(enc).join("/")}`, title: strip(x.title[0]), src: "Crossref", badge: "R", color: "#34d399", terms,
       extra: `<p class="rmeta">${[who, y, j ? t("inJ", { j: strip(j) }) : "", x["is-referenced-by-count"] ? t("cites", { n: nf(x["is-referenced-by-count"]) }) : ""].filter(Boolean).map(E).join(" · ")}</p><p class="rmeta mono">DOI ${E(x.DOI)}</p>` });
   }).join("");
   $("#results").innerHTML = html || `<div class="none"><p>${E(t("noRes", { q }))}</p><p class="muted">${E(t("noTip"))}</p></div>`;

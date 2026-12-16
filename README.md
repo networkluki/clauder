@@ -14,33 +14,17 @@ Den har också direktsvar: miniräknare, enheter, valuta, väder, klockan i en s
 
 Clauder är ett eget hobbyprojekt. Den använder inga kakor och ingen spårning.
 
-## Lägg upp den på GitHub Pages (utan att installera något)
+## Publicera på GitHub Pages
 
-1. Logga in på det GitHub-konto du vill använda.
-2. Skapa ett nytt repo:
-   - Klicka på **+** → **New repository**.
-   - Döp det till `clauder`.
-   - Välj **Public**.
-   - Klicka på **Create repository**.
-3. Klicka på länken **uploading an existing file**. Om du redan har filer i repot väljer du **Add file → Upload files** i stället.
-4. Packa upp zip-filen. Dra **alla filer i mappen `clauder`** till uppladdningsrutan:
-   - `index.html`, `script.js`, `engine.js` och `config.js`
-   - `kit.js`, `kit.css` och `style.css`
-   - `logo.svg`, `opensearch.xml`, `.nojekyll` och `README.md`
-   - Om `.nojekyll` inte syns behövs den inte.
-5. Klicka på **Commit changes**.
-6. Slå på Pages:
-   - Gå till **Settings → Pages**.
-   - Under *Build and deployment* väljer du **Deploy from a branch**.
-   - Välj branch **main** och mapp **/ (root)**.
-   - Klicka på **Save**.
-7. Vänta en till två minuter. Sidan finns sedan på `https://ANVÄNDARNAMN.github.io/clauder/`.
+Filerna ligger redan i roten av repot `networkluki/clauder`.
+
+1. Gå till **Settings → Pages** i repot.
+2. Under *Build and deployment* väljer du **Deploy from a branch**, branch **main** och mapp **/ (root)**. Klicka på **Save**.
+3. Efter en till två minuter finns sidan på `https://networkluki.github.io/clauder/`.
 
 ### Lägga till Clauder som sökmotor i webbläsaren (valfritt)
 
-Öppna `opensearch.xml` på GitHub och klicka på pennan. Byt ut `ANVANDARNAMN` mot ditt GitHub-användarnamn. Det står på två ställen. Spara.
-
-Om repot heter `ANVÄNDARNAMN.github.io` ligger sidan direkt på `https://ANVÄNDARNAMN.github.io/`. Ta då bort `clauder/` i länkarna.
+`opensearch.xml` pekar på `https://networkluki.github.io/clauder/`. Om sidan publiceras någon annanstans ändrar du de tre adresserna i filen.
 
 ## Inställningar: `config.js`
 
@@ -49,23 +33,19 @@ Om repot heter `ANVÄNDARNAMN.github.io` ligger sidan direkt på `https://ANVÄN
 | `index`, `sites`, `base` | Varifrån fliken **Allt** hämtar extra träffar. Standard är sidorna på nqu97.github.io. Sätt `index: null` för att stänga av. |
 | `name` | Namnet som visas på de träffarna. |
 
-## Med git i stället för webbläsaren
+## Tester
+
+Motorn (`engine.js`) är rena funktioner utan DOM och testas med Node 18 eller senare:
 
 ```bash
-git clone https://github.com/ANVÄNDARNAMN/clauder.git
-cd clauder
-# kopiera in filerna från zip-filen hit
-git add -A
-git commit -m "Clauder"
-git push
+node --test
 ```
 
 ---
 
 **English:**
-1. Create a public repo named `clauder`.
-2. Upload every file from the `clauder` folder.
-3. Go to Settings → Pages and choose Deploy from a branch, `main`, `/ (root)`.
-4. The site appears at `https://USERNAME.github.io/clauder/`.
-5. Optional: replace `ANVANDARNAMN` in `opensearch.xml` so browsers can add Clauder as a search engine.
-6. Edit `config.js` to change or turn off the extra page index.
+1. In the repository, go to Settings → Pages and choose Deploy from a branch, `main`, `/ (root)`.
+2. The site appears at `https://networkluki.github.io/clauder/`.
+3. `opensearch.xml` already points there; change its three URLs if you host it elsewhere.
+4. Edit `config.js` to change or turn off the extra page index.
+5. Run the engine tests with `node --test`.

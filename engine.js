@@ -6,14 +6,18 @@
   /* ---------- text ---------- */
   const tokenize = s => (String(s || "").toLowerCase().normalize("NFC").match(/[\p{L}\p{N}]+/gu) || []).filter(w => w.length > 1);
 
+  /* Edit distance with adjacent transpositions (optimal string alignment): "schakc" is one typo from "schack". */
   function lev(a, b) {
     if (a === b) return 0;
     const m = a.length, n = b.length; if (!m) return n; if (!n) return m;
-    let prev = Array.from({ length: n + 1 }, (_, j) => j), cur = new Array(n + 1);
+    let pp = new Array(n + 1), prev = Array.from({ length: n + 1 }, (_, j) => j), cur = new Array(n + 1);
     for (let i = 1; i <= m; i++) {
       cur[0] = i;
-      for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-      [prev, cur] = [cur, prev];
+      for (let j = 1; j <= n; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], pp[j - 2] + 1);
+      }
+      [pp, prev, cur] = [prev, cur, pp];
     }
     return prev[n];
   }
@@ -248,24 +252,33 @@
     return null;
   }
 
+  const RAND_MAX = 0x100000000;
   function intent(q, now = new Date()) {
     const s = String(q).trim(), l = s.toLowerCase();
     let m;
     if (!s) return null;
     if ((m = l.match(/^(?:väder(?:et)?|vädret|weather)(?:\s+(?:i|in|för|for|på|at))?\s+(.+)$/)) || (m = l.match(/^(.+?)\s+(?:väder|weather)$/)))
       return { type: "weather", place: m[1].trim() };
-    if ((m = l.match(/^(?:vad är klockan|vad är tiden|what time is it|tid|klockan|time)\s+(?:i|in)\s+(.+?)\??$/)) || (m = l.match(/^(?:tid|time)\s+([\p{L} .'-]{2,40})$/u)))
+    if ((m = l.match(/^(?:vad är klockan|vad är tiden|what time is it|tid|klockan|time)\s+(?:i|in)\s+(.+?)\??$/)))
       if (m[1].trim().split(/\s+/).length <= 3) return { type: "time", place: m[1].trim() };
+    // bare "time X" / "tid X" is often an ordinary search ("time travel"): mark it so a failed lookup stays silent
+    if ((m = l.match(/^(?:tid|time)\s+([\p{L} .'-]{2,40})$/u)) && m[1].trim().split(/\s+/).length <= 3)
+      return { type: "time", place: m[1].trim(), loose: true };
     if ((m = l.match(/^(?:define|definition of|definition|definiera|betydelse|vad betyder|what does)\s+(.+?)(?:\s+mean)?\??$/)))
       return { type: "define", word: m[1].replace(/^["“”']|["“”']$/g, "").trim() };
     if (/^(singla slant|krona eller klave|flip a coin|coin flip|heads or tails)$/.test(l)) return { type: "coin" };
     if ((m = l.match(/^(?:kasta|rulla|roll)\s+(?:en\s+|a\s+)?(?:tärning|die|dice)$/))) return { type: "dice", n: 1, sides: 6 };
-    if ((m = l.match(/^(\d{0,2})d(\d{1,3})$/)) && +m[2] >= 2) return { type: "dice", n: Math.min(20, +m[1] || 1), sides: +m[2] };
-    if ((m = l.match(/^(?:slumpa|slumptal|random(?: number)?)\s*(?:mellan|between|från|from)?\s*(-?\d+)\s*(?:-|–|och|and|to|till)\s*(-?\d+)$/)))
-      return { type: "random", a: Math.min(+m[1], +m[2]), b: Math.max(+m[1], +m[2]) };
+    // "3d6", "1d20", "d20"; a bare "dX" only for common dice so searches like "d3" stay searches
+    if ((m = l.match(/^(\d{0,2})d(\d{1,3})$/)) && +m[2] >= 2 && (m[1] || [4, 6, 8, 10, 12, 20, 100].includes(+m[2])))
+      return { type: "dice", n: Math.min(20, +m[1] || 1), sides: +m[2] };
+    if ((m = l.match(/^(?:slumpa|slumptal|random(?: number)?)\s*(?:mellan|between|från|from)?\s*(-?\d{1,15})\s*(?:-|–|och|and|to|till)\s*(-?\d{1,15})$/))) {
+      const a = Math.min(+m[1], +m[2]), b = Math.max(+m[1], +m[2]);
+      if (b - a < RAND_MAX) return { type: "random", a, b }; // the UI draws from at most 2^32 values
+    }
     if (/^(lösenord|generera lösenord|starkt lösenord|password|generate password|strong password|password generator)$/.test(l)) return { type: "password" };
     if (/^(uuid|guid|generate uuid)$/.test(l)) return { type: "uuid" };
-    if ((m = l.match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/)) && (l.startsWith("#") || /[a-f]/.test(m[1]))) {
+    // "#abc", "#38d6c4" or a bare 6-digit hex with both digits and letters ("c0ffee"); plain words like "add" or "decade" are searches
+    if ((m = l.match(/^#?([0-9a-f]{6}|[0-9a-f]{3})$/)) && (l.startsWith("#") || (m[1].length === 6 && /[a-f]/.test(m[1]) && /\d/.test(m[1])))) {
       let h = m[1]; if (h.length === 3) h = h.split("").map(c => c + c).join("");
       return { type: "color", hex: "#" + h };
     }
@@ -293,6 +306,6 @@
     return { r, g, b, h, s: Math.round(S * 100), l: Math.round(L * 100), text: Y > 0.4 ? "#000" : "#fff" };
   }
 
-  const api = { tokenize, lev, buildIndex, search, suggest, snippet, calc, tidy, parseConvert, parseBang, intent, hexInfo, BANGS, UNITS: U, CUR };
+  const api = { RAND_MAX, tokenize, lev, buildIndex, search, suggest, snippet, calc, tidy, parseConvert, parseBang, intent, hexInfo, BANGS, UNITS: U, CUR };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.CL = api;
 })(typeof self !== "undefined" ? self : this);
