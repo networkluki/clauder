@@ -1,51 +1,63 @@
 # Clauder
 
-Clauder är en sökmotor byggd i ren JavaScript. Den körs helt i webbläsaren och har ingen egen server. Varje sökning går direkt till öppna källor:
+Clauder is a search engine built in plain JavaScript. It runs entirely in the browser and has no server of its own. Each search goes straight to open sources:
 
 - Wikipedia
-- Openverse och Wikimedia Commons (bilder)
-- Hacker News och Wikinews (nyheter)
-- Stack Overflow och GitHub (kod)
-- Open Library (böcker)
-- Crossref (forskning)
-- sidorna på nqu97.github.io
+- Openverse and Wikimedia Commons (images)
+- Hacker News and Wikinews (news)
+- Stack Overflow and GitHub (code)
+- Open Library (books)
+- Crossref (research)
+- the pages on nqu97.github.io
 
-Den har också direktsvar: miniräknare, enheter, valuta, väder, klockan i en stad, ordförklaringar med mera.
+It also has instant answers: calculator, units, currency, weather, the time in a city, word definitions and more.
 
-Clauder är ett eget hobbyprojekt. Den använder inga kakor och ingen spårning.
+The interface is in English by default; the **SV** button in the header switches to Swedish.
 
-## Publicera på GitHub Pages
+Clauder is a personal hobby project. It uses no cookies and no tracking.
 
-Filerna ligger redan i roten av repot `networkluki/clauder`.
+Live: <https://lukihackwell.com/clauder/>
 
-1. Gå till **Settings → Pages** i repot.
-2. Under *Build and deployment* väljer du **Deploy from a branch**, branch **main** och mapp **/ (root)**. Klicka på **Save**.
-3. Efter en till två minuter finns sidan på `https://lukihackwell.com/clauder/`.
+## Publish on GitHub Pages
 
-### Lägga till Clauder som sökmotor i webbläsaren (valfritt)
+The files are in the root of the `networkluki/clauder` repository.
 
-`opensearch.xml` pekar på `https://lukihackwell.com/clauder/`. Om sidan publiceras någon annanstans ändrar du de tre adresserna i filen.
+1. In the repository, go to **Settings → Pages**.
+2. Under *Build and deployment*, choose **Deploy from a branch**, branch **main** and folder **/ (root)**. Click **Save**.
+3. After a minute or two the site is available at `https://lukihackwell.com/clauder/`.
 
-## Inställningar: `config.js`
+### Add Clauder as a search engine in your browser (optional)
 
-| Inställning | Vad den gör |
+`opensearch.xml` points at `https://lukihackwell.com/clauder/`. If you host the site elsewhere, change the three URLs in that file.
+
+## Settings: `config.js`
+
+| Setting | What it does |
 |---|---|
-| `index`, `sites`, `base` | Varifrån fliken **Allt** hämtar extra träffar. Standard är sidorna på nqu97.github.io. Sätt `index: null` för att stänga av. |
-| `name` | Namnet som visas på de träffarna. |
+| `index`, `sites`, `base` | Where the **All** tab gets extra results from. Default: the pages on nqu97.github.io. Set `index: null` to turn it off. |
+| `name` | The name shown on those results. |
 
-## Tester
+## Shortcuts
 
-Motorn (`engine.js`) är rena funktioner utan DOM och testas med Node 18 eller senare:
+Type `!code` before or after a search to go straight to another site, for example `!gh three.js` or `three.js !gh`.
+
+| Code | Site |
+|---|---|
+| `!w` | Wikipedia |
+| `!gh` | GitHub |
+| `!so` | Stack Overflow |
+| `!osm` | OpenStreetMap |
+| `!yt` | YouTube |
+| `!ddg` | DuckDuckGo |
+| `!mdn` | MDN |
+| `!ol` | Open Library |
+| `!wt` | Wiktionary |
+| `!npm` | npm |
+
+## Tests
+
+The engine (`engine.js`) is pure functions with no DOM and is tested with Node 18 or later:
 
 ```bash
 node --test
 ```
-
----
-
-**English:**
-1. In the repository, go to Settings → Pages and choose Deploy from a branch, `main`, `/ (root)`.
-2. The site appears at `https://lukihackwell.com/clauder/`.
-3. `opensearch.xml` already points there; change its three URLs if you host it elsewhere.
-4. Edit `config.js` to change or turn off the extra page index.
-5. Run the engine tests with `node --test`.
